@@ -48,6 +48,7 @@ def _create_character_mask(image):
 
     return mask
 
+
 def _create_background_mask(image):
     """
     背景領域を検出するマスクを作成
@@ -68,6 +69,7 @@ def _create_background_mask(image):
     white_mask = cv2.morphologyEx(white_mask, cv2.MORPH_OPEN, kernel)
 
     return white_mask
+
 
 def _make_smart_transparent(input_path, output_path):
     """
@@ -90,18 +92,23 @@ def _make_smart_transparent(input_path, output_path):
 
     # 四隅からのフラッドフィルで背景領域を拡張
     h, w = image.shape[:2]
-    flood_mask = np.zeros((h+2, w+2), np.uint8)
+    flood_mask = np.zeros((h + 2, w + 2), np.uint8)
 
     # 四隅からフラッドフィル
-    corners = [(0, 0), (w-1, 0), (0, h-1), (w-1, h-1)]
+    corners = [(0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)]
     combined_flood_mask = np.zeros((h, w), np.uint8)
 
     for x, y in corners:
         temp_mask = flood_mask.copy()
-        cv2.floodFill(safe_background_mask, temp_mask, (x, y), 255,
-                     loDiff=(10, 10, 10), upDiff=(10, 10, 10))
-        combined_flood_mask = cv2.bitwise_or(combined_flood_mask,
-                                           temp_mask[1:-1, 1:-1])
+        cv2.floodFill(
+            safe_background_mask,
+            temp_mask,
+            (x, y),
+            255,
+            loDiff=(10, 10, 10),
+            upDiff=(10, 10, 10),
+        )
+        combined_flood_mask = cv2.bitwise_or(combined_flood_mask, temp_mask[1:-1, 1:-1])
 
     # 最終的な透過マスクを作成
     final_mask = cv2.bitwise_or(safe_background_mask, combined_flood_mask)
@@ -122,7 +129,8 @@ def _make_smart_transparent(input_path, output_path):
 
     return True
 
-def main(output_dir: str="output", directories: list[str]=[]):
+
+def main(output_dir: str = "output", directories: list[str] = []):
     """
     全ての画像を処理
     """
@@ -149,11 +157,11 @@ def main(output_dir: str="output", directories: list[str]=[]):
         print("")
 
         if not os.path.exists(directory):
-            print(f"⚠️ ディレクトリが見つかりません。スキップします...")
+            print("⚠️ ディレクトリが見つかりません。スキップします...")
             continue
 
         if not image_files:
-            print(f"⚠️  PNG画像が見つかりませんでした")
+            print("⚠️  PNG画像が見つかりませんでした")
             continue
 
         # 出力サブディレクトリを作成
@@ -188,25 +196,30 @@ def main(output_dir: str="output", directories: list[str]=[]):
         print(f"  ✅ 成功: {success_count}枚")
         if failure_count > 0:
             print(f"  ❌ 失敗: {failure_count}枚")
-        print(f"  📈 成功率: {success_count}/{len(image_files)} ({success_count/len(image_files)*100:.1f}%)")
+        print(f"  📈 成功率: {success_count}/{len(image_files)} ({success_count / len(image_files) * 100:.1f}%)")
 
     # 最終結果
     print(f"\n{'=' * 60}")
-    print(f"🎉 全ての処理が完了しました！")
+    print("🎉 全ての処理が完了しました！")
     print(f"{'=' * 60}")
-    print(f"📊 最終結果:")
+    print("📊 最終結果:")
     print(f"  🗂️ 処理したディレクトリ: {len(directories)}個")
     print(f"  🖼️ 総画像数: {total_image_count}枚")
     print(f"  ✅ 成功: {total_success_count}枚")
     if total_failure_count > 0:
         print(f"  ❌ 失敗: {total_failure_count}枚")
-    print(f"  📈 成功率: {total_success_count}/{total_image_count} ({total_success_count/total_image_count*100:.1f}%)")
+    print(f"  📈 成功率: {total_success_count}/{total_image_count} ({total_success_count / total_image_count * 100:.1f}%)")
     print(f"  💾 保存先: {output_dir}/")
     print(f"{'=' * 60}")
 
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="エッジ検出を使った透過処理スクリプト")
-    parser.add_argument("--directories", nargs="+", help="処理する画像が含まれるディレクトリ(複数指定可能)")
+    parser.add_argument(
+        "--directories",
+        nargs="+",
+        help="処理する画像が含まれるディレクトリ(複数指定可能)",
+    )
     parser.add_argument("-o", "--output", default="output", help="出力ディレクトリ (デフォルト: output)")
 
     args = parser.parse_args()
