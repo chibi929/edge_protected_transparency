@@ -157,7 +157,7 @@ def process_all_images():
             filename = os.path.basename(image_file)
             print(f"Processing {i}/{len(image_files)}: {filename}")
 
-            output_filename = f"{os.path.splitext(filename)[0]}_edge_protected.png"
+            output_filename = f"{os.path.splitext(filename)[0]}_transparent.png"
             output_file = os.path.join(output_dir, output_filename)
 
             if make_smart_transparent(image_file, output_file):
