@@ -5,11 +5,13 @@
 
 import cv2
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image
 import os
 import glob
+import argparse
 
-def create_character_mask(image):
+
+def _create_character_mask(image):
     """
     エッジ検出を使ってキャラクター領域のマスクを作成
     """
@@ -46,7 +48,7 @@ def create_character_mask(image):
 
     return mask
 
-def create_background_mask(image):
+def _create_background_mask(image):
     """
     背景領域を検出するマスクを作成
     """
@@ -67,7 +69,7 @@ def create_background_mask(image):
 
     return white_mask
 
-def make_smart_transparent(input_path, output_path):
+def _make_smart_transparent(input_path, output_path):
     """
     エッジ検出を使った智能透過処理
     """
@@ -78,10 +80,10 @@ def make_smart_transparent(input_path, output_path):
         return False
 
     # キャラクター保護マスクを作成
-    character_mask = create_character_mask(image)
+    character_mask = _create_character_mask(image)
 
     # 背景マスクを作成
-    background_mask = create_background_mask(image)
+    background_mask = _create_background_mask(image)
 
     # キャラクター領域を背景マスクから除外
     safe_background_mask = cv2.bitwise_and(background_mask, cv2.bitwise_not(character_mask))
@@ -120,59 +122,92 @@ def make_smart_transparent(input_path, output_path):
 
     return True
 
-def process_all_images():
+def main(output_dir: str="output", directories: list[str]=[]):
     """
     全ての画像を処理
     """
-    # 出力ディレクトリを作成
-    output_dir = "edge_protected_transparent"
-    os.makedirs(output_dir, exist_ok=True)
-
-    # 3つのディレクトリを処理
-    directories = ["6-2_26_20250801"]
+    # 入力情報の表示
+    print("")
+    print(f"📂 対象ディレクトリ: {', '.join(directories)}")
+    print(f"💾 出力先: {output_dir}/")
 
     total_success_count = 0
+    total_failure_count = 0
     total_image_count = 0
 
     for directory in directories:
-        if not os.path.exists(directory):
-            print(f"Directory {directory} not found, skipping...")
-            continue
-
-        print(f"\n=== Processing directory: {directory} ===")
+        print("")
+        print(f"{'=' * 60}")
+        print(f"📍 処理対象ディレクトリ: {directory}")
 
         # 各ディレクトリ内のPNG画像を取得
         image_pattern = os.path.join(directory, "*.png")
         image_files = glob.glob(image_pattern)
         image_files.sort()
+        print(f"🖼️ 検出した画像数: {len(image_files)}枚")
+        print(f"{'=' * 60}")
+        print("")
 
-        if not image_files:
-            print(f"No PNG files found in {directory}")
+        if not os.path.exists(directory):
+            print(f"⚠️ ディレクトリが見つかりません。スキップします...")
             continue
 
-        print(f"Found {len(image_files)} images in {directory}")
+        if not image_files:
+            print(f"⚠️  PNG画像が見つかりませんでした")
+            continue
+
+        # 出力サブディレクトリを作成
+        dir_output_path = os.path.join(output_dir, directory)
+        os.makedirs(dir_output_path, exist_ok=True)
 
         success_count = 0
+        failure_count = 0
+
         for i, image_file in enumerate(image_files, 1):
             filename = os.path.basename(image_file)
-            print(f"Processing {i}/{len(image_files)}: {filename}")
+            print(f"[{i}/{len(image_files)}] 🔄 処理中: {filename}")
 
             output_filename = f"{os.path.splitext(filename)[0]}_transparent.png"
-            output_file = os.path.join(output_dir, output_filename)
+            output_file = os.path.join(dir_output_path, output_filename)
 
-            if make_smart_transparent(image_file, output_file):
+            if _make_smart_transparent(image_file, output_file):
                 success_count += 1
                 total_success_count += 1
-                print(f"  ✓ Saved to {output_file}")
+                print(f"✅ 保存完了: {output_filename}")
             else:
-                print(f"  ✗ Failed to process {image_file}")
+                failure_count += 1
+                total_failure_count += 1
+                print(f"❌ 処理失敗: {filename}")
+            print()
 
         total_image_count += len(image_files)
-        print(f"Directory {directory}: {success_count}/{len(image_files)} images processed successfully")
 
-    print(f"\n=== Final Results ===")
-    print(f"Total: Successfully processed {total_success_count}/{total_image_count} images.")
-    print(f"Results saved in '{output_dir}/' directory")
+        # ディレクトリ毎のサマリー
+        print(f"{'─' * 60}")
+        print(f"📊 {directory} の処理結果:")
+        print(f"  ✅ 成功: {success_count}枚")
+        if failure_count > 0:
+            print(f"  ❌ 失敗: {failure_count}枚")
+        print(f"  📈 成功率: {success_count}/{len(image_files)} ({success_count/len(image_files)*100:.1f}%)")
+
+    # 最終結果
+    print(f"\n{'=' * 60}")
+    print(f"🎉 全ての処理が完了しました！")
+    print(f"{'=' * 60}")
+    print(f"📊 最終結果:")
+    print(f"  🗂️ 処理したディレクトリ: {len(directories)}個")
+    print(f"  🖼️ 総画像数: {total_image_count}枚")
+    print(f"  ✅ 成功: {total_success_count}枚")
+    if total_failure_count > 0:
+        print(f"  ❌ 失敗: {total_failure_count}枚")
+    print(f"  📈 成功率: {total_success_count}/{total_image_count} ({total_success_count/total_image_count*100:.1f}%)")
+    print(f"  💾 保存先: {output_dir}/")
+    print(f"{'=' * 60}")
 
 if __name__ == "__main__":
-    process_all_images()
+    parser = argparse.ArgumentParser(description="エッジ検出を使った透過処理スクリプト")
+    parser.add_argument("--directories", nargs="+", help="処理する画像が含まれるディレクトリ(複数指定可能)")
+    parser.add_argument("-o", "--output", default="output", help="出力ディレクトリ (デフォルト: output)")
+
+    args = parser.parse_args()
+    main(args.output, args.directories)
